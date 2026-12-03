@@ -8,12 +8,10 @@ interface UI {
   extraction: { items: Extracted[]; transcript: string } | null
   extracting: boolean
 }
-let ui: UI = { openTaskId: null, newTask: false, worldFilter: (localStorageGet('wf') as UI['worldFilter']) || 'all', extraction: null, extracting: false }
+let ui: UI = { openTaskId: null, newTask: false, worldFilter: 'all', extraction: null, extracting: false }
 const ls = new Set<() => void>()
-function localStorageGet(k: string) { try { return localStorage.getItem(k) } catch { return null } }
 export function setUI(p: Partial<UI>) {
   ui = { ...ui, ...p }
-  if (p.worldFilter) { try { localStorage.setItem('wf', p.worldFilter) } catch { /* */ } }
   ls.forEach((l) => l())
 }
 export const getUI = () => ui

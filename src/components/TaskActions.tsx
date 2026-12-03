@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useUI, setUI } from '../lib/ui'
-import { postponeTask, setTaskStatus, stopSeries, useStore } from '../lib/store'
-import { addDays, fromMinutes, minutes, nowHM, taskMeta, today } from '../lib/dates'
+import { postponeTask, setTaskStatus, stopSeries, toast, updateTask, useStore } from '../lib/store'
+import { addDays, fromMinutes, minutes, nowHM, taskMeta, today, WORLD_LABEL } from '../lib/dates'
 import { Icon } from './Icon'
 
 /** Small centered popup when tapping a task: done / postpone / cancel / edit */
@@ -10,6 +10,8 @@ export default function TaskActions() {
   const id = raw && !raw.endsWith('#edit') ? raw.split('#')[0] : null
   const task = useStore((s) => (id ? s.tasks.find((t) => t.id === id) : undefined))
   const dayEnd = useStore((s) => s.profile?.day_end ?? '22:00')
+  const worlds = useStore((s) => s.profile?.worlds ?? [])
+  const me = useStore((s) => s.profile?.id)
   const [post, setPost] = useState(false)
   const [askSeries, setAskSeries] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -65,6 +67,12 @@ export default function TaskActions() {
             <button className="btn sm" onClick={() => doPost('tomorrow')}>מחר</button>
             <button className="btn sm" onClick={() => doPost('nextweek')}>שבוע הבא</button>
           </div>
+        )}
+
+        {worlds.length > 1 && task.owner_id === me && (
+          <div className="chips" style={{ justifyContent: 'center' }}>{worlds.map((w) => (
+            <button key={w} className={'chip' + (task.world === w ? ' on' : '')} onClick={() => { if (task.world !== w) { updateTask(task.id, { world: w }); toast(`הועבר ל${WORLD_LABEL[w]}`) } }}><span className={'dot ' + w} />{WORLD_LABEL[w]}</button>
+          ))}</div>
         )}
 
         <button className="btn ghost" onClick={() => setUI({ openTaskId: task.id + '#edit' })}><Icon name="note" size={18} />עריכה</button>

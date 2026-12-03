@@ -31,7 +31,7 @@ function SheetInner({ task, focusPostpone }: { task?: Task; focusPostpone: boole
   const household = useStore((s) => s.household)
   const memberships = useStore((s) => s.memberships)
   const worldFilter = useUI((u) => u.worldFilter)
-  const defaultWorld: World = worldFilter !== 'all' ? worldFilter : profile.worlds[0] ?? 'personal'
+  const defaultWorld: World = worldFilter !== 'all' ? worldFilter : profile.worlds.includes('personal') ? 'personal' : profile.worlds[0] ?? 'personal'
 
   const [title, setTitle] = useState(task?.title ?? '')
   const [notes, setNotes] = useState(task?.notes ?? '')

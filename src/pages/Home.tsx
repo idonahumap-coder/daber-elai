@@ -87,7 +87,7 @@ export default function Home() {
   const quickAdd = async () => {
     const title = quick.trim(); if (!title) return
     setQuick('')
-    const world: World = wf !== 'all' && worlds.includes(wf) ? wf : worlds[0]
+    const world: World = wf !== 'all' && worlds.includes(wf) ? wf : worlds.includes('personal') ? 'personal' : worlds[0]
     await addTasks([newTask({ title, world, kind: 'day', due_date: t })])
     setQuick('')
     toast('נוסף להיום')

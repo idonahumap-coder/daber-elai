@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUI, setUI } from '../lib/ui'
 import { addCategory, addIdea, addSeries, addShop, addTasks, getState, newTask, toast, useStore } from '../lib/store'
 import type { Extracted, World } from '../lib/types'
-import { addDays, hm, relDay, today, weekFriday, PRIORITY_LABEL } from '../lib/dates'
+import { addDays, hm, relDay, today, weekFriday, PRIORITY_LABEL, WORLD_LABEL } from '../lib/dates'
 import { Icon } from '../components/Icon'
 
 type Zone = World | 'idea' | 'shop-personal' | 'shop-home'
@@ -121,6 +121,18 @@ export default function Review() {
         <h2 className="title" style={{ fontSize: 28 }}>{items.length === 0 ? 'לא מצאתי משימות.' : items.length === 1 ? 'מצאתי דבר אחד.' : `מצאתי ${items.length} דברים.`}</h2>
         <div className="muted small">{items.length ? 'גרור פריט בין האזורים, או לחץ עליו לעריכה.' : 'נסה להקליט שוב, קצת יותר לאט.'}</div>
       </div>
+      {(() => {
+        const taskWorlds = [...new Set(items.filter((x) => worlds.includes(x.zone as World)).map((x) => x.zone))]
+        if (taskWorlds.length < 2) return null
+        return (
+          <div className="card col" style={{ gap: 10 }}>
+            <div className="small muted">המשימות פוזרו בין כמה עולמות. להעביר את כולן למקום אחד?</div>
+            <div className="chips">{worlds.map((w) => (
+              <button key={w} className="chip" onClick={() => setItems((xs) => xs.map((x) => (worlds.includes(x.zone as World) ? { ...x, zone: w, world: w } : x)))}><span className={'dot ' + w} />הכל ל{WORLD_LABEL[w]}</button>
+            ))}</div>
+          </div>
+        )
+      })()}
       {showTr && <div className="card small muted" style={{ lineHeight: 1.7 }}>{ext.transcript}</div>}
 
       {zones.map((z) => {
