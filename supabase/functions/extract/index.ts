@@ -34,13 +34,16 @@ const SCHEMA = {
           },
           qty: { type: 'STRING', nullable: true },
           category: { type: 'STRING', nullable: true },
-          question: { type: 'STRING', nullable: true }
+          question: { type: 'STRING', nullable: true },
+          quote: { type: 'STRING' }
         },
-        required: ['type', 'title', 'world']
+        required: ['quote', 'type', 'title', 'world'],
+        propertyOrdering: ['quote', 'type', 'title', 'world', 'kind', 'date', 'time', 'priority', 'recurrence', 'qty', 'category', 'question']
       }
     }
   },
-  required: ['transcript', 'items']
+  required: ['transcript', 'items'],
+  propertyOrdering: ['transcript', 'items']
 }
 
 function prompt(ctx: Record<string, unknown>, mode: string) {
@@ -52,14 +55,15 @@ function prompt(ctx: Record<string, unknown>, mode: string) {
 - העולמות של המשתמש: ${JSON.stringify(ctx.worlds)}. מותר להשתמש רק בעולמות האלה. personal=אישי, home=בית משותף (מטלות בית, משפחה, בן/בת זוג), work=עבודה.
 - רשימות קניות פעילות בעולמות: ${JSON.stringify(ctx.shopping_worlds)}.
 - קטגוריות רעיונות קיימות: ${JSON.stringify(ctx.categories)}.
-- משימות אחרונות (לזיהוי סגנון ועולם): ${JSON.stringify(ctx.recent)}.
 - שעות היום של המשתמש: ${ctx.day_start}-${ctx.day_end}.
 
 כללים:
-1. transcript: תמלול נאמן של מה שנאמר/נכתב, בעברית.
-2. כל פריט: title קצר ופעיל בעברית, בצורת שם פועל ("להתקשר לרואה החשבון", "לשלם ארנונה"). בלי תאריכים ושעות בכותרת.
+0. הכלל הכי חשוב: כל פריט חייב לבוא ממשהו שהמשתמש אמר בפועל. אל תוסיף משימות שלא נאמרו, אל תפצל משפט אחד לכמה משימות בלי סיבה, ואל תשנה את המשמעות. אם לא בטוח שמשהו הוא משימה, אל תחזיר אותו. עדיף לפספס מאשר להמציא.
+1. transcript: תמלול מילה במילה של מה שנאמר/נכתב, בעברית, בלי לסכם ובלי לתקן תוכן. אם מילה לא ברורה, כתוב את מה שהכי סביר לפי ההקשר.
+1א. quote: לכל פריט, הקטע המדויק מתוך ה-transcript שממנו הוא נגזר (העתקה מילה במילה).
+2. כל פריט: title קצר ופעיל בעברית, שנשאר נאמן למילים של המשתמש (שם עצם, שמות אנשים ומקומות כמו שנאמרו), בצורת שם פועל ("להתקשר לרואה החשבון", "לשלם ארנונה"). בלי תאריכים ושעות בכותרת.
 3. בקשת תזכורת עם זמן ("תזכיר לי עוד 16 דקות לקנות חלב", "תזכיר לי בערב לקנות לחם") היא תמיד type=task, גם אם מדובר בקנייה. ה-title הוא הפעולה בלבד ("לקנות חלב").
-3א. type: task למשימה, idea לרעיון ("יש לי רעיון", "אולי כדאי", "חשבתי על"), shopping לפריט קנייה ("לקנות חלב", "נגמר הלחם"). אם אין אף רשימת קניות פעילה, הפוך את כל פריטי הקניות למשימה אחת "לקנות: ..." עם רשימת הפריטים.
+3א. type: task למשימה, idea לרעיון ("יש לי רעיון", "אולי כדאי", "חשבתי על"), shopping לפריט קנייה ("לקנות חלב", "נגמר הלחם"); ב-shopping ה-title הוא שם המוצר בלבד ("חלב", לא "לקנות חלב"). אם אין אף רשימת קניות פעילה, הפוך את כל פריטי הקניות למשימה אחת "לקנות: ..." עם רשימת הפריטים.
 4. world: ברירת המחדל היא personal. home רק כשמדובר בבירור במטלה משותפת של הבית או של בני הזוג (ניקיון, תיקונים בבית, חשבונות הבית, משהו שנאמר במפורש שהוא "לבית" או "לשנינו"). work רק לדברים של העבודה. דברים אישיים של המשתמש (בירוקרטיה אישית, בריאות, קניות לעצמו, סידורים שלו) הם personal גם כשיש בית משותף. אם יש עולם אחד בלבד השתמש בו.
 5. מועד (רק למשימות):
    - שעה מפורשת ("מחר בעשר", "ב-17:30") => kind=timed, date=YYYY-MM-DD, time=HH:MM (24 שעות; "בעשר" בבוקר=10:00 אלא אם ברור שערב).
@@ -74,7 +78,13 @@ function prompt(ctx: Record<string, unknown>, mode: string) {
 7. priority: 1 רגיל. 2 אם נאמר "חשוב", 3 אם "דחוף"/"חובה היום", 0 אם "לא דחוף"/"מתי שיהיה".
 8. qty: רק לקניות ורק אם נאמרה כמות ("שני חלב" => "2"). אחרת null.
 9. category: רק לרעיונות. הצע קטגוריה קיימת אם מתאימה, אחרת מילה אחת חדשה (פיתוחים, עסקים, רכישות, בית, טיולים...).
-10. אם לא נמצא כלום, החזר items ריק.`
+10. אם לא נמצא כלום, החזר items ריק.
+11. דיבור לא רלוונטי (ברכות, מחשבות, הסברים, "אממ", "בקיצור") הוא לא משימה.
+
+דוגמאות:
+- "מחר בעשר להתקשר לרואה החשבון ולקנות חלב וביצים" => task "להתקשר לרואה החשבון" (מחר 10:00), shopping "חלב", shopping "ביצים".
+- "אני צריך לשלוח למע״מ את המסמכים עד יום חמישי" => task "לשלוח למע״מ את המסמכים" (deadline, יום חמישי הקרוב).
+- "היה יום מטורף היום, אה וגם לזכור לשלם חשמל" => task אחד בלבד: "לשלם חשמל".`
 }
 
 const busy = (e: string) => / 503 | 429 | 500 /.test(e)
@@ -87,7 +97,7 @@ async function callGemini(key: string, parts: unknown[], rounds: number) {
     for (const m of models) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 } })
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0 } })
       })
       if (r.ok) {
         const d = await r.json()
@@ -117,14 +127,28 @@ async function callGroq(key: string, ctx: Record<string, unknown>, body: { audio
     if (!r.ok) throw new Error(` | groq-whisper: ${r.status} ${(await r.text()).slice(0, 200)}`)
     said = String((await r.json()).text || '')
   }
-  const sys = prompt(ctx, 'text') + `\n\nהחזר JSON בלבד, בלי טקסט נוסף, במבנה: {"transcript": string, "items": [{"type": "task"|"idea"|"shopping", "title": string, "world": "personal"|"home"|"work", "kind": "timed"|"day"|"week"|"deadline", "date": "YYYY-MM-DD"|null, "time": "HH:MM"|null, "priority": 0-3, "recurrence": {"type": "daily"|"weekdays"|"monthly"|"interval", "days": number[], "day": number, "every": number}|null, "qty": string|null, "category": string|null, "question": string|null}]}`
+  const sys = prompt(ctx, 'text') + `\n\nהחזר JSON בלבד, בלי טקסט נוסף, במבנה: {"transcript": string, "items": [{"type": "task"|"idea"|"shopping", "title": string, "world": "personal"|"home"|"work", "kind": "timed"|"day"|"week"|"deadline", "date": "YYYY-MM-DD"|null, "time": "HH:MM"|null, "priority": 0-3, "recurrence": {"type": "daily"|"weekdays"|"monthly"|"interval", "days": number[], "day": number, "every": number}|null, "qty": string|null, "category": string|null, "question": string|null, "quote": string}]}`
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'openai/gpt-oss-120b', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: 'הטקסט מהמשתמש:\n' + said }] })
+    body: JSON.stringify({ model: 'openai/gpt-oss-120b', temperature: 0, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: 'הטקסט מהמשתמש:\n' + said }] })
   })
   if (!r.ok) throw new Error(` | groq-llm: ${r.status} ${(await r.text()).slice(0, 200)}`)
   const d = await r.json()
   return { text: d?.choices?.[0]?.message?.content || '{}', said, model: 'groq', inTok: d?.usage?.prompt_tokens || 0, outTok: d?.usage?.completion_tokens || 0 }
+}
+
+/** Keep only items whose quote really appears in what the user said (stops invented tasks) */
+const norm = (t: string) => t.replace(/[\u0591-\u05C7"'״׳.,!?;:()\-]/g, ' ').replace(/\s+/g, ' ').trim()
+function groundItems(items: unknown[], said: string, image: boolean) {
+  if (image || !said.trim()) return items
+  const words = new Set(norm(said).split(' ').filter((w) => w.length > 1))
+  return items.filter((it) => {
+    const q = norm(String((it as { quote?: string }).quote || (it as { title?: string }).title || ''))
+    const qw = q.split(' ').filter((w) => w.length > 1)
+    if (!qw.length) return false
+    const hit = qw.filter((w) => words.has(w) || [...words].some((x) => x.length > 2 && (x.includes(w) || w.includes(x)))).length
+    return hit / qw.length >= 0.6
+  }).map((it) => { const { quote: _q, ...rest } = it as Record<string, unknown>; return rest })
 }
 
 // deno-lint-ignore no-explicit-any
@@ -184,6 +208,7 @@ Deno.serve(async (req) => {
     let parsed: { transcript?: string; items?: unknown[] } = {}
     try { parsed = JSON.parse(result.text) } catch { parsed = { transcript: '', items: [] } }
     if (result.said) parsed.transcript = result.said
+    parsed.items = groundItems(parsed.items || [], String(parsed.transcript || '') + ' ' + String(body.text || ''), mode === 'image')
     bg(admin.from('ai_usage').insert({ user_id: user.id, kind: 'extract', ok: true, input_tokens: result.inTok, output_tokens: result.outTok }))
     return json({ transcript: parsed.transcript || '', items: parsed.items || [], model: result.model })
   } catch (e) {

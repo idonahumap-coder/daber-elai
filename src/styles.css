@@ -257,3 +257,9 @@ input::-webkit-date-and-time-value { text-align: right; }
 @keyframes fadeOut { to { opacity: 0 } }
 .sheet.compact { gap: 12px; }
 .sheet.compact .field label { margin-bottom: 4px; }
+
+.tour-icon { width: 68px; height: 68px; border-radius: 22px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+.tour-step { animation: tourIn .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes tourIn { from { opacity: 0; transform: translateX(-14px) } to { opacity: 1; transform: none } }
+.tour-dot { width: 7px; height: 7px; border-radius: 4px; background: var(--line-2); transition: width .2s, background .2s; }
+.tour-dot.on { width: 20px; background: var(--accent); }

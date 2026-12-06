@@ -7,6 +7,7 @@ import { enablePush, pushPermission } from '../lib/push'
 import { WORLD_LABEL } from '../lib/dates'
 import type { World } from '../lib/types'
 import { Icon } from '../components/Icon'
+import { resetTour } from '../components/Tour'
 
 const NOTIFS: [string, string][] = [['morning', 'התראת בוקר'], ['reminder', 'תזכורת לפני משימה'], ['evening', 'סיכום ערב'], ['weekly', 'סיכום שבועי'], ['monthly', 'סיכום חודשי'], ['share', 'שיתופים ומשימות משותפות'], ['idea', 'תזכורות לרעיונות']]
 
@@ -101,6 +102,7 @@ export default function Settings() {
 
       <div className="section-label">חשבון · גרסה {__BUILD__}</div>
       <div className="card col">
+        <button className="btn" onClick={() => { resetTour(); location.reload() }}>להציג שוב את ההדרכה</button>
         <button className="btn" onClick={() => supabase.auth.signOut()}><Icon name="logout" size={18} />יציאה</button>
         {!p.is_admin && (p.delete_requested
           ? <div className="small muted">בקשת המחיקה נשלחה למנהל.</div>

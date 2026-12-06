@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { getState, flush, loadCache, loadOutbox, refresh, setState, subscribeRealtime, unsubscribeRealtime, useStore } from './lib/store'
@@ -19,6 +19,7 @@ import AllTasks from './pages/AllTasks'
 import Learned from './pages/Learned'
 import Shopping from './pages/Shopping'
 import Nav from './components/Nav'
+import Tour, { tourSeen } from './components/Tour'
 import TaskActions from './components/TaskActions'
 import TaskSheet from './components/TaskSheet'
 import Toast from './components/Toast'
@@ -31,6 +32,7 @@ function applyTheme(theme: string | undefined) {
 }
 
 function Shell() {
+  const [tour, setTour] = useState(() => !tourSeen())
   const loc = useLocation()
   const showNav = !['/record', '/review'].includes(loc.pathname)
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
@@ -57,6 +59,7 @@ function Shell() {
       {showNav && <Nav />}
       <TaskSheet />
       <TaskActions />
+      {tour && <Tour onDone={() => setTour(false)} />}
     </div>
   )
 }

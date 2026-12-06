@@ -23,7 +23,6 @@ export async function extract(input: { audio?: Blob; image?: Blob; text?: string
     worlds: p.worlds.map((w) => ({ id: w, label: WORLD_LABEL[w] })),
     shopping_worlds: p.shopping_worlds,
     categories: s.categories.map((c) => c.name),
-    recent: s.tasks.slice(-40).map((x) => `${x.title} [${x.world}]`),
     facts: [] as string[],
     day_start: p.day_start.slice(0, 5), day_end: p.day_end.slice(0, 5)
   }
