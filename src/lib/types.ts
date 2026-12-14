@@ -72,7 +72,7 @@ export interface Idea {
   category_id: string | null
   remind_at: string | null
   deadline: string | null
-  status: 'open' | 'converted' | 'archived'
+  status: 'open' | 'converted' | 'archived' | 'done'
   task_id: string | null
   created_at: string
 }

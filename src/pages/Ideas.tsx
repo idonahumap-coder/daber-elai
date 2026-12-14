@@ -15,9 +15,11 @@ export default function Ideas() {
   const [askFor, setAskFor] = useState<Idea | null>(null)
   const [manage, setManage] = useState(false)
   const [newCat, setNewCat] = useState('')
+  const [showArchive, setShowArchive] = useState(false)
 
-  const shown = ideas.filter((i) => i.status !== 'archived' && i.status !== 'converted' && (cat === 'all' || (cat === 'none' ? !i.category_id : i.category_id === cat)))
   const archived = ideas.filter((i) => i.status !== 'open')
+  const shown = (showArchive ? archived : ideas.filter((i) => i.status === 'open')).filter((i) => cat === 'all' || (cat === 'none' ? !i.category_id : i.category_id === cat))
+  const statusLabel = (i: Idea) => i.status === 'done' ? 'בוצע' : i.status === 'converted' ? 'הפך למשימה' : i.status === 'archived' ? 'לא בטווח הקרוב' : ''
 
   const add = async () => {
     if (!title.trim()) return
@@ -28,12 +30,12 @@ export default function Ideas() {
 
   return (
     <div className="page">
-      <div className="between"><h2 className="title">רעיונות</h2><button className="btn sm ghost" onClick={() => setManage((v) => !v)}>{manage ? 'סיום' : 'קטגוריות'}</button></div>
+      <div className="between"><h2 className="title">{showArchive ? 'ארכיון רעיונות' : 'רעיונות'}</h2><div className="row" style={{ gap: 6 }}><button className="btn sm ghost" onClick={() => setShowArchive((v) => !v)}>{showArchive ? 'חזרה' : `ארכיון${archived.length ? ` (${archived.length})` : ''}`}</button>{!showArchive && <button className="btn sm ghost" onClick={() => setManage((v) => !v)}>{manage ? 'סיום' : 'קטגוריות'}</button>}</div></div>
 
-      <form className="row" onSubmit={(e) => { e.preventDefault(); add() }}>
+      {!showArchive && <form className="row" onSubmit={(e) => { e.preventDefault(); add() }}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="רעיון חדש..." aria-label="רעיון חדש" />
         <button className="btn primary" disabled={!title.trim()}>שמור</button>
-      </form>
+      </form>}
 
       {askFor && (
         <div className="shell"><div className="core" style={{ gap: 10 }}>
@@ -69,14 +71,15 @@ export default function Ideas() {
             <Icon name="idea" size={20} style={{ color: 'var(--accent)', flexShrink: 0 }} />
             <div className="grow">
               <div className="t-title">{i.title}</div>
-              <div className="t-meta">{[cats.find((c) => c.id === i.category_id)?.name, i.deadline ? `עד ${relDay(i.deadline)}` : '', i.remind_at ? `תזכורת ${relDay(i.remind_at.slice(0, 10))}` : ''].filter(Boolean).join(' · ') || relDay(i.created_at.slice(0, 10))}</div>
+              <div className="t-meta">{[showArchive ? statusLabel(i) : '', cats.find((c) => c.id === i.category_id)?.name, i.deadline ? `עד ${relDay(i.deadline)}` : '', i.remind_at ? `תזכורת ${relDay(i.remind_at.slice(0, 10))}` : ''].filter(Boolean).join(' · ') || relDay(i.created_at.slice(0, 10))}</div>
             </div>
             <Icon name="chevron" size={16} style={{ color: 'var(--dim)' }} />
           </button>
         ))}
       </div>
-      {!shown.length && <div className="empty"><div style={{ color: 'var(--text)', fontWeight: 500 }}>אין רעיונות עדיין.</div><div>כתוב כאן, או פשוט תגיד "יש לי רעיון ל..." בהקלטה.</div></div>}
-      {archived.length > 0 && <div className="small dim">{archived.length} רעיונות הפכו למשימות או נגנזו</div>}
+      {!shown.length && (showArchive
+        ? <div className="empty"><div>הארכיון ריק.</div></div>
+        : <div className="empty"><div style={{ color: 'var(--text)', fontWeight: 500 }}>אין רעיונות עדיין.</div><div>כתוב כאן, או פשוט תגיד "יש לי רעיון ל..." בהקלטה.</div></div>)}
 
       {openId && <IdeaSheet idea={ideas.find((i) => i.id === openId)!} onClose={() => setOpenId(null)} worldDefault={profile.worlds[0]} />}
     </div>
@@ -90,7 +93,9 @@ function IdeaSheet({ idea, onClose, worldDefault }: { idea: Idea; onClose: () =>
   const [cat, setCat] = useState(idea.category_id)
   const [remind, setRemind] = useState(idea.remind_at ? toLocalInput(idea.remind_at) : '')
   const [deadline, setDeadline] = useState(idea.deadline || '')
+  const [archiving, setArchiving] = useState(false)
   if (!idea) return null
+  const archive = (status: 'archived' | 'done') => { updateIdea(idea.id, { status }); toast(status === 'done' ? 'סומן כבוצע ועבר לארכיון' : 'עבר לארכיון'); onClose() }
   const save = () => { updateIdea(idea.id, { title, body: body || null, category_id: cat, remind_at: remind ? new Date(remind).toISOString() : null, deadline: deadline || null }); toast('נשמר'); onClose() }
   const toTask = async () => {
     const t = newTask({ title, notes: body || null, world: worldDefault, kind: deadline ? 'deadline' : 'day', due_date: deadline || today() })
@@ -117,8 +122,20 @@ function IdeaSheet({ idea, onClose, worldDefault }: { idea: Idea; onClose: () =>
           <button className="btn lg primary" onClick={save}>שמור</button>
           <button className="btn lg" onClick={toTask}>הפוך למשימה</button>
         </div>
+        {idea.status !== 'open' ? (
+          <button className="btn" onClick={() => { updateIdea(idea.id, { status: 'open' }); toast('הוחזר לרעיונות'); onClose() }}>החזר לרעיונות</button>
+        ) : archiving ? (
+          <div className="col" style={{ gap: 8 }}>
+            <div className="small muted">למה להעביר לארכיון?</div>
+            <div className="grid2">
+              <button className="btn" onClick={() => archive('done')}>בוצע</button>
+              <button className="btn" onClick={() => archive('archived')}>לא בטווח הקרוב</button>
+            </div>
+            <button className="btn ghost sm" onClick={() => setArchiving(false)}>ביטול</button>
+          </div>
+        ) : null}
         <div className="grid2">
-          <button className="btn ghost" onClick={() => { updateIdea(idea.id, { status: 'archived' }); onClose() }}>גנוז</button>
+          {idea.status === 'open' && !archiving && <button className="btn ghost" onClick={() => setArchiving(true)}>העבר לארכיון</button>}
           <button className="btn ghost" style={{ color: 'var(--danger)' }} onClick={() => { if (confirm('למחוק את הרעיון?')) { deleteIdea(idea.id); onClose() } }}>מחק</button>
         </div>
       </div>
